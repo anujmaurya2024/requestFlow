@@ -3,7 +3,7 @@ import "server-only";
 import { extractedRequestSchema } from "./validation";
 
 export class ExtractionError extends Error {
-  constructor(public readonly kind: "configuration" | "timeout" | "provider" | "invalid_output") {
+  constructor(public readonly kind: "configuration" | "timeout" | "provider" | "billing_required" | "invalid_output") {
     super(kind);
     this.name = "ExtractionError";
   }
@@ -80,7 +80,30 @@ export async function extractRequestDetails(text: string) {
     throw new ExtractionError("provider");
   }
 
-  if (!response.ok) throw new ExtractionError("provider");
+  if (!response.ok) {
+    let providerMessage = "";
+    try {
+      const providerError = await response.json();
+      if (
+        providerError &&
+        typeof providerError === "object" &&
+        "error" in providerError &&
+        providerError.error &&
+        typeof providerError.error === "object" &&
+        "message" in providerError.error &&
+        typeof providerError.error.message === "string"
+      ) {
+        providerMessage = providerError.error.message;
+      }
+    } catch {
+      // Keep provider details private; only classify the known billing restriction.
+    }
+
+    if (response.status === 403 && /free tier is not available for this project/i.test(providerMessage)) {
+      throw new ExtractionError("billing_required");
+    }
+    throw new ExtractionError("provider");
+  }
   let payload: unknown;
   try {
     payload = await response.json();

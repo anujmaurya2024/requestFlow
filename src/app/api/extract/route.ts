@@ -25,6 +25,13 @@ export async function POST(request: Request) {
     if (error instanceof ExtractionError) {
       if (error.kind === "configuration") return errorResponse("LLM_UNAVAILABLE", "Structured extraction is not configured. You can still create a request manually.", 503);
       if (error.kind === "timeout") return errorResponse("LLM_TIMEOUT", "Extraction took too long. Try again or enter the request manually.", 504);
+      if (error.kind === "billing_required") {
+        return errorResponse(
+          "LLM_BILLING_REQUIRED",
+          "This Gemini API project is not eligible for free-tier access. Use a project with Gemini API access, or enable paid billing in Google AI Studio. Paid API usage may incur charges. You can still create the request manually.",
+          503,
+        );
+      }
       if (error.kind === "invalid_output") return errorResponse("LLM_INVALID_OUTPUT", "The extraction result could not be validated. Try again or enter the request manually.", 502);
       return errorResponse("LLM_PROVIDER_ERROR", "The extraction service is unavailable. Try again or enter the request manually.", 502);
     }
