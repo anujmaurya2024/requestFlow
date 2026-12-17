@@ -9,6 +9,30 @@ export class ExtractionError extends Error {
   }
 }
 
+function getOutputText(payload: unknown): string | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+
+  const response = payload as Record<string, unknown>;
+  if (typeof response.output_text === "string") return response.output_text;
+  if (!Array.isArray(response.steps)) return null;
+
+  const text = response.steps
+    .filter((step): step is Record<string, unknown> => {
+      if (!step || typeof step !== "object" || Array.isArray(step)) return false;
+      return (step as Record<string, unknown>).type === "model_output";
+    })
+    .flatMap((step) => (Array.isArray(step.content) ? step.content : []))
+    .filter((content): content is Record<string, unknown> => {
+      if (!content || typeof content !== "object" || Array.isArray(content)) return false;
+      return (content as Record<string, unknown>).type === "text";
+    })
+    .map((content) => content.text)
+    .filter((value): value is string => typeof value === "string")
+    .join("\n");
+
+  return text || null;
+}
+
 export async function extractRequestDetails(text: string) {
   const provider = process.env.LLM_PROVIDER?.trim().toLowerCase();
   const apiKey = process.env.LLM_API_KEY;
@@ -63,13 +87,12 @@ export async function extractRequestDetails(text: string) {
   } catch {
     throw new ExtractionError("invalid_output");
   }
-  if (!payload || typeof payload !== "object" || !("output_text" in payload) || typeof payload.output_text !== "string") {
-    throw new ExtractionError("invalid_output");
-  }
+  const outputText = getOutputText(payload);
+  if (!outputText) throw new ExtractionError("invalid_output");
 
   let decoded: unknown;
   try {
-    decoded = JSON.parse(payload.output_text) as unknown;
+    decoded = JSON.parse(outputText) as unknown;
   } catch {
     throw new ExtractionError("invalid_output");
   }
