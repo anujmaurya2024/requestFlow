@@ -126,7 +126,8 @@ The app uses standard Next.js deployment conventions and is ready to configure o
 3. Apply the migration to the production Supabase project and create the two demonstration users.
 4. Add the production site URL to Supabase Auth redirect settings, deploy, and verify both roles and mobile layouts.
 
-Live deployment: not yet available. GitHub repository: [RequestFlow](https://github.com/anujmaurya2024/requestFlow) (public). Demo recording: not recorded.
+Live deployment: (https://requestflow-zeta.vercel.app/)
+GitHub repository: [RequestFlow](https://github.com/anujmaurya2024/requestFlow) (public). Demo recording: not recorded.
 
 ## Design decisions and limitations
 
@@ -137,12 +138,6 @@ Live deployment: not yet available. GitHub repository: [RequestFlow](https://git
 - Dashboard totals and lists are read from the database through the authenticated API. No sample/fake records are included.
 - Vercel deployment and live Supabase integration still require project credentials and account setup.
 
-## Project documentation
-
-- [Project notes](docs/PROJECT_NOTES.md) explain the implementation for a junior developer.
-- [Interview guide](docs/INTERVIEW_GUIDE.md) contains technical walkthrough questions and answers.
-- [Demo script](docs/DEMO_SCRIPT.md) contains a 3–5 minute walkthrough and recording checklist.
-
 ## Submission links
 
-No live site or recorded video exists yet. The assessment form is not submitted by this project setup.
+https://requestflow-zeta.vercel.app/ 
