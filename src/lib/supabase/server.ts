@@ -1,21 +1,41 @@
 import "server-only";
 
+import type { SupabaseEnv } from "@supabase/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "../database.types";
 
+export function getServerSupabaseEnv(): Partial<SupabaseEnv> | null {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !publishableKey) return null;
+
+  try {
+    const jwksUrl = process.env.SUPABASE_JWKS_URL || `${url.replace(/\/+$/, "")}/auth/v1/.well-known/jwks.json`;
+    return {
+      url,
+      publishableKeys: { default: publishableKey },
+      jwks: new URL(jwksUrl),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function isSupabaseConfigured() {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  return getServerSupabaseEnv() !== null;
 }
 
 export async function createClient() {
-  if (!isSupabaseConfigured()) {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !publishableKey) {
     throw new Error("Supabase is not configured.");
   }
   const cookieStore = await cookies();
   return createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    url,
+    publishableKey,
     {
       cookies: {
         getAll() {

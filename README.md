@@ -72,15 +72,18 @@ Copy `.env.example` to `.env.local`.
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project API settings | Public project endpoint. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase project API settings | Public client key; RLS remains required. |
+| `SUPABASE_URL` | Same Supabase project URL | Server-side alias used by `@supabase/server`; falls back to `NEXT_PUBLIC_SUPABASE_URL`. |
+| `SUPABASE_PUBLISHABLE_KEY` | Same publishable key | Server-side alias used by `@supabase/server`; falls back to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. |
+| `SUPABASE_JWKS_URL` | `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json` | Optional JWT signing-key endpoint; derived from `SUPABASE_URL` when omitted. |
 | `LLM_PROVIDER` | Set to `gemini` | Selects the extraction provider. |
 | `LLM_API_KEY` | Google AI Studio | Server-only Gemini API key. |
 | `LLM_MODEL` | A Gemini model enabled for the account | Server-side structured extraction model. |
 
-The Supabase values are required for authentication and database-backed features. Gemini values are optional. Never use a Supabase service-role key in this application or commit `.env.local`.
+The Supabase values are required for authentication and database-backed features. `@supabase/ssr` manages cookie sessions, while `@supabase/server` verifies access-token signatures and creates the RLS-scoped server client. Gemini values are optional. This application does not use an admin client, so do not add `SUPABASE_SECRET_KEY`; never commit `.env.local`.
 
 ## Local development
 
-Requirements: Node.js 20.9 or later and npm.
+Requirements: Node.js 22 or later and npm.
 
 ```bash
 npm install
