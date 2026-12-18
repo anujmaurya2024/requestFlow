@@ -32,6 +32,13 @@ export async function POST(request: Request) {
           503,
         );
       }
+      if (error.kind === "access") {
+        return errorResponse(
+          "LLM_ACCESS_ERROR",
+          "Groq rejected the configured API key or account access. Check the GROQ_API_KEY and Groq account settings. You can still create the request manually.",
+          503,
+        );
+      }
       if (error.kind === "invalid_output") return errorResponse("LLM_INVALID_OUTPUT", "The extraction result could not be validated. Try again or enter the request manually.", 502);
       return errorResponse("LLM_PROVIDER_ERROR", "The extraction service is unavailable. Try again or enter the request manually.", 502);
     }

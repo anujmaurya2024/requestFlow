@@ -98,7 +98,7 @@ export function RequestForm() {
 
         <details className="extract-panel">
           <summary>Extract request details from a description</summary>
-          <p className="extract-intro">Use Gemini to organize your notes into editable request fields. Review the result before saving.</p>
+          <p className="extract-intro">Use AI to organize your notes into editable request fields. Review the result before saving.</p>
           <label htmlFor="source-text">Notes or natural-language request</label>
           <textarea id="source-text" rows={4} maxLength={4000} value={sourceText} onChange={(event) => setSourceText(event.target.value)} placeholder="Describe the request in your own words…" />
           {extractError && <p className="notice notice-error" role="alert">{extractError}</p>}

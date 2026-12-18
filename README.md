@@ -11,7 +11,7 @@ The assessment PRD permits in-memory storage. The recruitment brief also asks fo
 - Draft creation, submission, review, rejection, and cancellation.
 - Zod input validation in the browser and API.
 - Row Level Security, database constraints, and an atomic PostgreSQL transition function.
-- Optional Gemini structured extraction that fills an editable form; a Creator must save the draft explicitly.
+- Optional Groq structured extraction that fills an editable form; a Creator must save the draft explicitly.
 - Responsive layouts for request lists, forms, and details.
 
 ## Stack and architecture
@@ -60,9 +60,9 @@ Mutating API routes require a same-origin `Origin` header to protect cookie-auth
 
 ## Structured extraction
 
-`POST /api/extract` sends Creator-provided text to Gemini's Interactions API using a JSON Schema response format. The server validates the returned JSON with Zod, enforces a 4,000-character input limit, and has a 20-second timeout. The prompt treats the text as untrusted data and provides no tools or application actions. The response only populates an editable form; it never sets the owner, role, or status and never creates a request. Manual draft creation continues to work when Gemini credentials are absent.
+`POST /api/extract` sends Creator-provided text to Groq's Chat Completions API with strict JSON Schema output. The default model is `openai/gpt-oss-120b`. The server validates the returned JSON with Zod, enforces a 4,000-character input limit, and has a 20-second timeout. The prompt treats the text as untrusted data and provides no tools or application actions. The response only populates an editable form; it never sets the owner, role, or status and never creates a request. Manual draft creation continues to work when AI credentials are absent. Gemini remains available as an alternate provider.
 
-See [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output) and [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key).
+See [Groq structured outputs](https://console.groq.com/docs/structured-outputs) and [Groq API compatibility](https://console.groq.com/docs/openai).
 
 ## Environment variables
 
@@ -75,11 +75,12 @@ Copy `.env.example` to `.env.local`.
 | `SUPABASE_URL` | Same Supabase project URL | Server-side alias used by `@supabase/server`; falls back to `NEXT_PUBLIC_SUPABASE_URL`. |
 | `SUPABASE_PUBLISHABLE_KEY` | Same publishable key | Server-side alias used by `@supabase/server`; falls back to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. |
 | `SUPABASE_JWKS_URL` | `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json` | Optional JWT signing-key endpoint; derived from `SUPABASE_URL` when omitted. |
-| `LLM_PROVIDER` | Set to `gemini` | Selects the extraction provider. |
-| `LLM_API_KEY` | Google AI Studio | Server-only Gemini API key. |
-| `LLM_MODEL` | A Gemini model enabled for the account | Server-side structured extraction model. |
+| `LLM_PROVIDER` | Set to `groq` | Selects `groq` or `gemini` as the extraction provider. |
+| `GROQ_API_KEY` | Groq Console | Server-only Groq API key. |
+| `LLM_API_KEY` | Google AI Studio | Server-only Gemini API key when `LLM_PROVIDER=gemini`. |
+| `LLM_MODEL` | `openai/gpt-oss-120b` for Groq | Server-side structured extraction model. |
 
-The Supabase values are required for authentication and database-backed features. `@supabase/ssr` manages cookie sessions, while `@supabase/server` verifies access-token signatures and creates the RLS-scoped server client. Gemini values are optional. This application does not use an admin client, so do not add `SUPABASE_SECRET_KEY`; never commit `.env.local`.
+The Supabase values are required for authentication and database-backed features. `@supabase/ssr` manages cookie sessions, while `@supabase/server` verifies access-token signatures and creates the RLS-scoped server client. AI values are optional. This application does not use an admin client, so do not add `SUPABASE_SECRET_KEY`; never commit `.env.local` or provider API keys.
 
 ## Local development
 
@@ -115,14 +116,14 @@ No demo credentials are committed. Use your own accounts and do not put password
 
 ## Tests and verification
 
-`npm run test` runs Vitest unit tests for every workflow transition, role and ownership decisions, and Zod validation. These are local unit tests; they do not contact Supabase or Gemini. No database integration result should be inferred from them. Live authentication, RLS, persistence, and Gemini require credentials and have to be verified in the configured environment.
+`npm run test` runs Vitest unit tests for every workflow transition, role and ownership decisions, and Zod validation. These are local unit tests; they do not contact Supabase or an AI provider. No database integration result should be inferred from them. Live authentication, RLS, persistence, and AI extraction require credentials and have to be verified in the configured environment.
 
 ## Deployment
 
 The app uses standard Next.js deployment conventions and is ready to configure on Vercel:
 
 1. Import the repository into Vercel and set the two Supabase environment variables for the required environments.
-2. Optionally set the three Gemini variables to enable extraction.
+2. To enable Groq extraction, set `LLM_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-120b`, and `GROQ_API_KEY` in Vercel. Keep the API key server-side and out of GitHub. For Gemini, set `LLM_PROVIDER=gemini`, `LLM_MODEL`, and `LLM_API_KEY` instead.
 3. Apply the migration to the production Supabase project and create the two demonstration users.
 4. Add the production site URL to Supabase Auth redirect settings, deploy, and verify both roles and mobile layouts.
 

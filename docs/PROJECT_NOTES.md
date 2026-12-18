@@ -4,7 +4,7 @@ This guide explains the working RequestFlow code in plain English. The project u
 
 ## What the application does
 
-A Creator signs in, writes a request, saves it as a Draft, and can submit it for review. A Reviewer sees Submitted requests and can approve or reject them. A Creator may cancel a Draft, Submitted, or Rejected request. The application stores everything in Supabase PostgreSQL. The optional Gemini feature rewrites notes into an editable title and description; it does not save or approve a request.
+A Creator signs in, writes a request, saves it as a Draft, and can submit it for review. A Reviewer sees Submitted requests and can approve or reject them. A Creator may cancel a Draft, Submitted, or Rejected request. The application stores everything in Supabase PostgreSQL. The optional Groq feature rewrites notes into an editable title and description; it does not save or approve a request.
 
 ## Why these technologies are used
 
@@ -15,7 +15,7 @@ A Creator signs in, writes a request, saves it as a Draft, and can submit it for
 - **Row Level Security (RLS)** restricts direct Supabase reads and inserts in case code bypasses a Next.js API route.
 - **Zod** validates untrusted JSON and provider output at the boundary where it enters the application.
 - **Vitest** exercises workflow, authorization, and validation logic without requiring a live Supabase project.
-- **Gemini structured output** returns a JSON object that is still checked with Zod before it reaches the form.
+- **Groq structured output** returns a JSON object that is still checked with Zod before it reaches the form.
 
 ## Important files
 
@@ -37,10 +37,10 @@ A Creator signs in, writes a request, saves it as a Draft, and can submit it for
 | `src/lib/supabase/server.ts` | Creates a request-specific server client backed by cookies. It is used in pages and route handlers. |
 | `src/lib/supabase/client.ts` | Creates the browser client for login and logout. |
 | `proxy.ts` | Refreshes Supabase cookies with `auth.getClaims()`. It is not relied on to authorize data access. |
-| `src/lib/validation.ts` | Holds Zod schemas for API input and Gemini output. |
+| `src/lib/validation.ts` | Holds Zod schemas for API input and Groq output. |
 | `src/lib/workflow.ts` | Maps actions to allowed roles, source statuses, and target statuses. API transition checks call it. |
 | `src/lib/authorization.ts` | Enforces Creator-only request creation in the API and unit tests. |
-| `src/lib/llm.ts` | Calls Gemini from the server, limits time, parses JSON, and validates the structured result. |
+| `src/lib/llm.ts` | Calls Groq from the server, limits time, parses JSON, and validates the structured result. |
 | `src/lib/client-api.ts` | Parses the standard API response shape and gives the UI a consistent error type. |
 | `src/lib/database.types.ts` | Describes the database table, enum, and RPC shapes to TypeScript. |
 | `supabase/migrations/001_initial_schema.sql` | Creates enums, tables, indexes, constraints, triggers, RLS policies, grants, and the transition function. |
@@ -97,11 +97,11 @@ The SQL function is `SECURITY DEFINER` because authenticated users have no table
 
 `src/lib/validation.ts` defines the allowed payloads. The API reads JSON into `unknown`, then calls `safeParse`. Invalid JSON gets a `400 INVALID_JSON`; valid JSON with invalid fields gets a `400 VALIDATION_ERROR` and field names/messages. Strict object schemas reject additional fields such as client-supplied `role`, `status`, or `createdBy`. Database constraints provide a final length/type check.
 
-## Structured Gemini extraction
+## Structured Groq extraction
 
-`src/lib/llm.ts` accepts the input string from `POST /api/extract`. It uses a server-only `LLM_API_KEY`, a configured model, a JSON Schema response format, and a 20-second timeout. The provider response is parsed from JSON and validated with `extractedRequestSchema`. Missing settings, timeouts, provider failures, and invalid output are returned as safe errors without exposing provider response bodies or API keys.
+`src/lib/llm.ts` accepts the input string from `POST /api/extract`. Groq uses the server-only `GROQ_API_KEY`; Gemini can be selected as an alternate provider with `LLM_API_KEY`. Both use a configured model, JSON Schema response format, and 20-second timeout. The provider response is parsed from JSON and validated with `extractedRequestSchema`. Missing settings, timeouts, provider failures, and invalid output are returned as safe errors without exposing provider response bodies or API keys.
 
-The prompt says the user's content is untrusted and only request facts should be extracted. There are no model tools, database calls, or workflow actions. The Creator sees editable fields and still explicitly saves a Draft. If Gemini is not configured, manual creation remains available.
+The prompt says the user's content is untrusted and only request facts should be extracted. There are no model tools, database calls, or workflow actions. The Creator sees editable fields and still explicitly saves a Draft. If Groq is not configured, manual creation remains available.
 
 ## Same-origin checks and API errors
 
@@ -109,11 +109,11 @@ Create, transition, and extraction endpoints check that the browser's Origin exa
 
 ## Tests
 
-`npm run test` runs Vitest in Node. Workflow tests cover all allowed and disallowed status/action pairs, role errors, and ownership checks. Authorization tests cover Creator-only creation. Validation tests cover empty/missing fields, extra keys, lengths, IDs, actions, extraction inputs, and extraction output. These are unit tests. They do not prove a live database's RLS policies or a working Gemini credential; integration and manual checks require configured accounts and services.
+`npm run test` runs Vitest in Node. Workflow tests cover all allowed and disallowed status/action pairs, role errors, and ownership checks. Authorization tests cover Creator-only creation. Validation tests cover empty/missing fields, extra keys, lengths, IDs, actions, extraction inputs, and extraction output. These are unit tests. They do not prove a live database's RLS policies or a working Groq credential; integration and manual checks require configured accounts and services.
 
 ## Deployment
 
-Vercel can build this standard Next.js project. Configure Supabase URL and publishable key, apply the migration, create Creator/Reviewer accounts, and add the deployed hostname to Supabase Auth redirect settings. Gemini settings are optional. In production, verify the actual Supabase policies and both roles before sharing the deployment. No deployment is claimed until the hosted application is actually reachable and verified.
+Vercel can build this standard Next.js project. Configure Supabase URL and publishable key, apply the migration, create Creator/Reviewer accounts, and add the deployed hostname to Supabase Auth redirect settings. Groq settings are optional. In production, verify the actual Supabase policies and both roles before sharing the deployment. No deployment is claimed until the hosted application is actually reachable and verified.
 
 ## Important example
 

@@ -1,11 +1,11 @@
 # RequestFlow technical interview guide
 
-Use these answers as speaking notes. Describe the code that exists, then state when something is a future improvement. Do not describe local unit tests as proof of a live Supabase or Gemini integration.
+Use these answers as speaking notes. Describe the code that exists, then state when something is a future improvement. Do not describe local unit tests as proof of a live Supabase or Groq integration.
 
 ## 30-minute walkthrough
 
 - **0–3 min:** Explain the roles and workflow.
-- **3–8 min:** Show the Creator dashboard, create a draft, extract details if Gemini is configured, and submit it.
+- **3–8 min:** Show the Creator dashboard, create a draft, extract details if Groq is configured, and submit it.
 - **8–12 min:** Show the Reviewer queue and approve/reject actions.
 - **12–19 min:** Walk through `workflow.ts`, the route handler, and the SQL transition function/RLS.
 - **19–24 min:** Explain validation, sessions, and structured extraction.
@@ -45,19 +45,19 @@ Use these answers as speaking notes. Describe the code that exists, then state w
 29. **Why keep a workflow check in both places?** TypeScript gives the API an early, readable error. SQL prevents direct database calls or a race from bypassing the policy.
 30. **How do you prevent two concurrent approvals from both succeeding?** SQL updates only when the row still has the status that was read. After the first transaction changes it, another call cannot match and receives a conflict.
 31. **Why return 409 for an invalid transition?** The request may exist and the user may be allowed to act, but its current state conflicts with the requested operation.
-32. **What does Zod validate?** Request fields, UUIDs, status filters, actions, extraction input, and generated Gemini output. Validation happens in the API even if the form also checks fields.
+32. **What does Zod validate?** Request fields, UUIDs, status filters, actions, extraction input, and generated Groq output. Validation happens in the API even if the form also checks fields.
 33. **Why use `.strict()` schemas?** They reject unexpected fields such as a client-supplied `role`, `createdBy`, or `status` rather than silently trusting or ignoring them.
 34. **How do field errors reach the screen?** The API returns a field/message array with `VALIDATION_ERROR`. The form maps those messages next to their inputs using `aria-describedby`.
-35. **How does structured extraction work?** The server sends text to Gemini with a JSON Schema response format, parses the output, then validates it with Zod before returning two editable fields.
-36. **Can Gemini approve or save a request?** No. The endpoint has no tools or database operation. Its output only fills the browser form; the Creator manually reviews and saves a Draft.
+35. **How does structured extraction work?** The server sends text to Groq with a JSON Schema response format, parses the output, then validates it with Zod before returning two editable fields.
+36. **Can Groq approve or save a request?** No. The endpoint has no tools or database operation. Its output only fills the browser form; the Creator manually reviews and saves a Draft.
 37. **How do you handle prompt injection?** Treat source text as untrusted, tell the model to extract only facts, provide no action tools, validate its shape, and never use generated fields for role, ownership, or status.
-38. **What happens if Gemini is not configured?** Extraction returns an understandable unavailable message. Manual request creation is independent and still works.
-39. **How do you protect the Gemini key?** It is read from a server-only environment variable and only sent in a server-to-provider request. It is not passed into a Client Component.
+38. **What happens if Groq is not configured?** Extraction returns an understandable unavailable message. Manual request creation is independent and still works.
+39. **How do you protect the Groq key?** It is read from a server-only environment variable and only sent in a server-to-provider request. It is not passed into a Client Component.
 40. **How are errors kept safe?** API handlers return stable codes and simple messages; they do not return stack traces, raw database details, or provider response bodies.
 41. **How do you address CSRF?** Mutating cookie-authenticated routes require an Origin header matching the application request origin. JSON-only same-origin fetches are used by the UI.
 42. **What do the automated tests cover?** All allowed/disallowed workflow pairs, role/owner checks, strict payload validation, limits, IDs, action names, and structured output. They are local unit tests, not live integration tests.
-43. **What is not verified without credentials?** Real sign-in, RLS against a hosted database, persistence, concurrent database calls, production redirects, and Gemini output need configured services and manual/integration runs.
-44. **How would you deploy it?** Apply the migration, configure Supabase and optional Gemini environment variables in Vercel, create the two accounts, set the Auth redirect URL, deploy, and verify both roles.
+43. **What is not verified without credentials?** Real sign-in, RLS against a hosted database, persistence, concurrent database calls, production redirects, and Groq output need configured services and manual/integration runs.
+44. **How would you deploy it?** Apply the migration, configure Supabase and optional Groq environment variables in Vercel, create the two accounts, set the Auth redirect URL, deploy, and verify both roles.
 45. **What would change for pagination?** Add a validated limit/cursor to the API, query with an indexed stable order such as `(created_at, id)`, and add next/previous controls. Avoid loading the full table for larger accounts.
 46. **What trade-off did you make on reviewer access?** Reviewers can read submitted and previously reviewed records for history. Draft and Cancelled records remain visible only to the Creator.
 47. **Why is there no Prisma or service layer framework?** The app has two tables and a small set of operations. Supabase typed queries and focused modules are easier to explain at this size.

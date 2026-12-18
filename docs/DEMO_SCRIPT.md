@@ -12,7 +12,7 @@ Target length: about 4 minutes. Use configured demo accounts if available. Do no
 
 1. Sign in with the Creator account and point out the real request counts and status filters.
 2. Select **New request**. Enter a request manually, or paste a short natural-language example into the optional extraction section.
-3. If Gemini is configured, extract the fields and show that both remain editable. Review them before selecting **Save as draft**. If Gemini is not configured, explain that manual creation does not depend on it.
+3. If Groq is configured, extract the fields and show that both remain editable. Review them before selecting **Save as draft**. If Groq is not configured, explain that manual creation does not depend on it.
 4. Open the saved Draft and select **Submit for review**. Confirm the transition and show its Submitted status.
 
 ### 1:40–2:35 — Backend authorization check
@@ -27,14 +27,14 @@ Sign out and sign in with the Reviewer account. Show the request in **Requests f
 
 Show the SQL migration briefly: the profile/request tables, RLS policies, and `transition_request` function. Explain that authenticated users can insert only their own Draft and cannot directly update status. Finish with the actual test command/results and, once available, the published repository and deployed app.
 
-Do not state a live test, repository, deployment, or Gemini result unless it was performed in the environment being recorded.
+Do not state a live test, repository, deployment, or Groq result unless it was performed in the environment being recorded.
 
 ## Recording checklist
 
 - [ ] Configure Supabase URL and publishable key; apply the migration.
 - [ ] Create a Creator and Reviewer account; promote the Reviewer using the documented admin SQL.
 - [ ] Add localhost or production redirect URLs in Supabase Auth.
-- [ ] Optionally configure Gemini and verify extraction first; otherwise use the manual form.
+- [ ] Optionally configure Groq and verify extraction first; otherwise use the manual form.
 - [ ] Prepare two requests if showing both approval and rejection.
 - [ ] Run `npm run lint`, `npm run typecheck`, and `npm run test`; report only the actual results.
 - [ ] Start with a clean browser window and sign in using demo accounts without showing credentials.
